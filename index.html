@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>3D Pink Particle Christmas Tree & Nebula</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Great Vibes & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- MediaPipe Hands & Drawing Utilities -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #000000;
+            font-family: 'Inter', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+        .festive-font {
+            font-family: 'Great Vibes', cursive;
+        }
+        .glow-text {
+            text-shadow: 0 0 22px rgba(255, 133, 179, 0.85), 0 0 44px rgba(255, 214, 153, 0.45);
+        }
+        .rose-glass {
+            background: rgba(24, 7, 17, 0.62);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 179, 209, 0.25);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
+        }
+        .mirror-x {
+            transform: scaleX(-1);
+        }
+    </style>
+</head>
+<body class="text-pink-50 antialiased">
+
+    <!-- WebGL Canvas Container -->
+    <div id="canvas-container" class="fixed inset-0 z-0"></div>
+
+    <!-- Top Greeting Header -->
+    <header class="fixed top-0 left-0 right-0 z-10 pointer-events-none flex flex-col items-center pt-5 sm:pt-7 px-4 text-center">
+        <h1 class="festive-font text-4xl sm:text-6xl md:text-7xl text-pink-200 glow-text tracking-wide drop-shadow-lg">
+            Merry Christmas
+        </h1>
+        <p id="status-hint" class="mt-1 text-[11px] sm:text-xs tracking-widest uppercase text-pink-200/75 transition-opacity duration-500">
+            Tap anywhere to morph · Drag to orbit · Pinch to zoom
+        </p>
+    </header>
+
+    <!-- Bottom Gesture Control Guide & Compact Action Pills -->
+    <div class="fixed bottom-4 sm:bottom-5 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-2.5 w-[94vw] max-w-2xl pointer-events-none">
+        
+        <!-- Frosted-Glass Gesture Guide Pills -->
+        <div class="flex flex-wrap justify-center items-center gap-1.5 sm:gap-2 px-3 py-1.5 rounded-2xl rose-glass text-[10px] sm:text-xs text-pink-100/90">
+            <span class="px-2 py-0.5 rounded-full bg-pink-500/15 border border-pink-300/20 whitespace-nowrap">
+                🖐️ Open Palm → Chaos Nebula
+            </span>
+            <span class="px-2 py-0.5 rounded-full bg-pink-500/15 border border-pink-300/20 whitespace-nowrap">
+                ✊ Closed Fist → Form Tree
+            </span>
+            <span class="px-2 py-0.5 rounded-full bg-pink-500/15 border border-pink-300/20 whitespace-nowrap">
+                👋 Move Hand → Orbit & Tilt
+            </span>
+            <span class="px-2 py-0.5 rounded-full bg-pink-500/15 border border-pink-300/20 whitespace-nowrap">
+                ✌️ Victory Sign → Sparkle Burst
+            </span>
+        </div>
+
+        <!-- Compact Rose-Tinted Control Pills -->
+        <div class="pointer-events-auto flex items-center gap-2.5 px-3 py-2 rounded-full rose-glass">
+            <!-- Formed Tree / Chaos Nebula Toggle -->
+            <button id="toggle-state-btn" type="button"
+                class="px-4 py-2 rounded-full text-xs sm:text-sm font-medium transition-all duration-300 bg-pink-500/30 hover:bg-pink-500/45 text-pink-100 border border-pink-300/35 flex items-center gap-2 cursor-pointer">
+                <span id="state-dot" class="w-2 h-2 rounded-full bg-pink-300 shadow-[0_0_8px_#ff85b3]"></span>
+                <span id="state-label">Tree</span>
+            </button>
+
+            <!-- Gesture Camera Trigger -->
+            <button id="camera-btn" type="button"
+                class="px-4 py-2 rounded-full text-xs sm:text-sm font-medium transition-all duration-300 bg-gradient-to-r from-pink-500/80 to-rose-400/80 hover:from-pink-500 hover:to-rose-400 text-white shadow-[0_0_16px_rgba(255,133,179,0.45)] flex items-center gap-2 cursor-pointer">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                <span id="camera-btn-text">Enable Gesture Camera</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Compact Picture-in-Picture Webcam & Skeleton Overlay -->
+    <div id="pip-container" class="hidden fixed top-24 right-4 sm:top-auto sm:bottom-6 sm:right-6 z-20 w-32 h-24 sm:w-44 sm:h-32 rounded-2xl overflow-hidden rose-glass">
+        <video id="webcam-video" class="hidden" playsinline autoplay muted></video>
+        <canvas id="gesture-canvas" class="w-full h-full object-cover mirror-x"></canvas>
+        <div id="gesture-badge" class="absolute bottom-1.5 left-1.5 right-1.5 px-2 py-0.5 rounded-full bg-black/70 backdrop-blur-sm text-[10px] text-center text-pink-200 font-medium truncate">
+            Show hand...
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 3D Sakura Pink & Rose Gold Particle Christmas Tree & Chaos Nebula
+         * - Pure black (#000000) backdrop with crisp falling white snow & dark fog
+         * - Automated Opening Showcase:
+         *     0.0s - 1.5s : Rotate smoothly as a formed pink Christmas tree
+         *     1.5s - 3.5s : Expand smoothly from Tree (0.0) to Chaos Nebula (1.0) over 2.0s
+         *     3.5s - 4.5s : Hold in the swirling Chaos Nebula state for 1.0s
+         *     4.5s - 6.5s : Reform smoothly from Chaos Nebula back into the Tree over 2.0s
+         * - Any manual tap/click, drag, or active hand gesture interrupts the showcase immediately
+         */
+
+        const CONFIG = {
+            fogHex: 0x000000,
+            treeColors: [0xff85b3, 0xffb3d1, 0xe6397a, 0xffd699, 0xfff0f6],
+            ribbonColors: [0xffd699, 0xfff0f6, 0xffb3d1],
+            ornamentColors: [0xff85b3, 0xffd699, 0xe6397a, 0xffb3d1, 0xfff0f6],
+            topperColor: 0xfff0f6,
+            topperEmissive: 0xff85b3,
+            snowColor: 0xffffff,
+            treeHeight: 16,
+            treeRadius: 6.2,
+            particleCount: 6500,
+            ribbonCount: 1800,
+            snowCount: 2000
+        };
+
+        let scene, camera, renderer;
+        let treeGroup, treePoints, ribbonPoints, topperMesh, topperGlowSprite, floorRings, ornamentGroup, snowPoints;
+        let glowTexture, snowflakeTexture;
+        const clock = new THREE.Clock();
+
+        // Morph State: 0.0 = Formed Christmas Tree, 1.0 = Chaos Nebula
+        let targetMorph = 0;
+        let currentMorph = 0;
+        let lastUiMorphState = 0;
+        let autoIntroActive = true;
+        let userInteracted = false;
+
+        // Orbit & Zoom State
+        let isDragging = false;
+        let pointerDownPos = { x: 0, y: 0 };
+        let previousPointer = { x: 0, y: 0 };
+        let targetRotationY = 0;
+        let currentRotationY = 0;
+        let targetRotationX = 0.08;
+        let currentRotationX = 0.08;
+        let targetZoom = 26.0;
+        let currentZoom = 26.0;
+        let initialPinchDistance = null;
+
+        // Firework Sparkle Bursts
+        const bursts = [];
+
+        // MediaPipe Hands State
+        let cameraActive = false;
+        let handsDetector = null;
+        let videoElement = null;
+        let gestureCanvas = null;
+        let gestureCtx = null;
+        let lastVictoryTime = 0;
+
+        /**
+         * Cubic ease-in-out helper for smooth 2.0s automated morph transitions
+         */
+        function easeInOutCubic(t) {
+            return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+        }
+
+        /**
+         * Procedural radial glow sprite texture
+         */
+        function createGlowTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 64;
+            canvas.height = 64;
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+            grad.addColorStop(0, 'rgba(255,255,255,1)');
+            grad.addColorStop(0.28, 'rgba(255,214,232,0.58)');
+            grad.addColorStop(0.62, 'rgba(255,133,179,0.14)');
+            grad.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 64, 64);
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        /**
+         * Procedural crisp snowflake texture
+         */
+        function createSnowflakeTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 64;
+            canvas.height = 64;
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 30);
+            grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+            grad.addColorStop(0.45, 'rgba(255, 240, 248, 0.5)');
+            grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 64, 64);
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        /**
+         * Generate swirling spiral galaxy / Chaos Nebula coordinates
+         */
+        function generateNebulaPosition(index, total) {
+            const arm = index % 3;
+            const radius = 3.5 + Math.pow(Math.random(), 0.75) * 16.5;
+            const spinAngle = radius * 0.42 + (arm * Math.PI * 2) / 3 + (Math.random() - 0.5) * 1.3;
+            const verticalSpread = (Math.random() - 0.5) * (9.5 - radius * 0.25);
+            return new THREE.Vector3(
+                Math.cos(spinAngle) * radius,
+                verticalSpread,
+                Math.sin(spinAngle) * radius
+            );
+        }
+
+        /**
+         * Initialize Three.js Scene, Camera, Renderer, and Tree Elements
+         */
+        function initScene() {
+            const container = document.getElementById('canvas-container');
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x000000);
+            scene.fog = new THREE.FogExp2(CONFIG.fogHex, 0.012);
+
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 180);
+            camera.position.set(0, 2.6, currentZoom);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+            renderer.setClearColor(0x000000, 1);
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.appendChild(renderer.domElement);
+
+            glowTexture = createGlowTexture();
+            snowflakeTexture = createSnowflakeTexture();
+
+            scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+
+            const topperLight = new THREE.PointLight(CONFIG.topperColor, 2.5, 28);
+            topperLight.position.set(0, CONFIG.treeHeight / 2 + 1.2, 0);
+            scene.add(topperLight);
+
+            treeGroup = new THREE.Group();
+            treeGroup.position.y = -0.8;
+            scene.add(treeGroup);
+
+            buildTreeParticles();
+            buildSpiralRibbon();
+            buildStarTopper();
+            buildOrnaments();
+            buildBaseRings();
+            buildSnowfall();
+        }
+
+        /**
+         * Conical Sakura Pink & Rose Gold Particle Foliage
+         */
+        function buildTreeParticles() {
+            const count = CONFIG.particleCount;
+            const geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(count * 3);
+            const treeTargets = new Float32Array(count * 3);
+            const nebulaTargets = new Float32Array(count * 3);
+            const colors = new Float32Array(count * 3);
+            const palette = CONFIG.treeColors.map(hex => new THREE.Color(hex));
+
+            for (let i = 0; i < count; i++) {
+                const t = Math.pow(Math.random(), 0.88);
+                const y = (t - 0.5) * CONFIG.treeHeight;
+                const spiralTurns = 9.5;
+                const branchLayer = Math.sin(t * Math.PI * 14) * 0.28;
+                const baseRadius = (1 - t) * CONFIG.treeRadius;
+                const radiusJitter = 0.35 + 0.65 * Math.pow(Math.random(), 0.55);
+                const r = Math.max(0.05, (baseRadius + branchLayer * (1 - t)) * radiusJitter);
+                const angle = t * Math.PI * 2 * spiralTurns + (Math.random() - 0.5) * 2.4;
+
+                const tx = Math.cos(angle) * r;
+                const ty = y;
+                const tz = Math.sin(angle) * r;
+
+                treeTargets[i * 3] = tx;
+                treeTargets[i * 3 + 1] = ty;
+                treeTargets[i * 3 + 2] = tz;
+
+                positions[i * 3] = tx;
+                positions[i * 3 + 1] = ty;
+                positions[i * 3 + 2] = tz;
+
+                const neb = generateNebulaPosition(i, count);
+                nebulaTargets[i * 3] = neb.x;
+                nebulaTargets[i * 3 + 1] = neb.y;
+                nebulaTargets[i * 3 + 2] = neb.z;
+
+                const col = palette[Math.floor(Math.random() * palette.length)];
+                colors[i * 3] = col.r;
+                colors[i * 3 + 1] = col.g;
+                colors[i * 3 + 2] = col.b;
+            }
+
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            geometry.userData = { treeTargets, nebulaTargets };
+
+            const material = new THREE.PointsMaterial({
+                size: 0.3,
+                map: glowTexture,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.94,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            });
+
+            treePoints = new THREE.Points(geometry, material);
+            treeGroup.add(treePoints);
+        }
+
+        /**
+         * Double-Helix Swirling Rose-Gold & Champagne Light Garlands
+         */
+        function buildSpiralRibbon() {
+            const count = CONFIG.ribbonCount;
+            const geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(count * 3);
+            const treeTargets = new Float32Array(count * 3);
+            const nebulaTargets = new Float32Array(count * 3);
+            const colors = new Float32Array(count * 3);
+            const palette = CONFIG.ribbonColors.map(hex => new THREE.Color(hex));
+            const maxRadius = CONFIG.treeRadius + 0.35;
+
+            for (let i = 0; i < count; i++) {
+                const strand = i % 2;
+                const t = i / count;
+                const y = (t - 0.5) * CONFIG.treeHeight;
+                const r = (1 - t) * maxRadius + Math.sin(t * 40) * 0.08;
+                const angle = t * Math.PI * 2 * 6.5 + strand * Math.PI;
+
+                const tx = Math.cos(angle) * r + (Math.random() - 0.5) * 0.12;
+                const ty = y + (Math.random() - 0.5) * 0.12;
+                const tz = Math.sin(angle) * r + (Math.random() - 0.5) * 0.12;
+
+                treeTargets[i * 3] = tx;
+                treeTargets[i * 3 + 1] = ty;
+                treeTargets[i * 3 + 2] = tz;
+
+                positions[i * 3] = tx;
+                positions[i * 3 + 1] = ty;
+                positions[i * 3 + 2] = tz;
+
+                const neb = generateNebulaPosition(i + 500, count);
+                nebulaTargets[i * 3] = neb.x * 1.12;
+                nebulaTargets[i * 3 + 1] = neb.y * 1.15;
+                nebulaTargets[i * 3 + 2] = neb.z * 1.12;
+
+                const col = palette[Math.floor(Math.random() * palette.length)];
+                colors[i * 3] = col.r;
+                colors[i * 3 + 1] = col.g;
+                colors[i * 3 + 2] = col.b;
+            }
+
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            geometry.userData = { treeTargets, nebulaTargets };
+
+            const material = new THREE.PointsMaterial({
+                size: 0.36,
+                map: glowTexture,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.96,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            });
+
+            ribbonPoints = new THREE.Points(geometry, material);
+            treeGroup.add(ribbonPoints);
+        }
+
+        /**
+         * 3D Extruded Glowing Star Topper
+         */
+        function buildStarTopper() {
+            const shape = new THREE.Shape();
+            const spikes = 5;
+            const outerRadius = 1.08;
+            const innerRadius = 0.46;
+
+            for (let i = 0; i < spikes * 2; i++) {
+                const r = i % 2 === 0 ? outerRadius : innerRadius;
+                const angle = (i * Math.PI) / spikes + Math.PI / 2;
+                const x = Math.cos(angle) * r;
+                const y = Math.sin(angle) * r;
+                if (i === 0) shape.moveTo(x, y);
+                else shape.lineTo(x, y);
+            }
+            shape.closePath();
+
+            const geometry = new THREE.ExtrudeGeometry(shape, {
+                depth: 0.25,
+                bevelEnabled: true,
+                bevelSegments: 3,
+                steps: 1,
+                bevelSize: 0.08,
+                bevelThickness: 0.08
+            });
+            geometry.center();
+
+            const material = new THREE.MeshStandardMaterial({
+                color: CONFIG.topperColor,
+                emissive: CONFIG.topperEmissive,
+                emissiveIntensity: 1.5,
+                roughness: 0.2,
+                metalness: 0.8
+            });
+
+            topperMesh = new THREE.Mesh(geometry, material);
+            topperMesh.position.set(0, CONFIG.treeHeight / 2 + 0.85, 0);
+            treeGroup.add(topperMesh);
+
+            topperGlowSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+                map: glowTexture,
+                color: CONFIG.topperColor,
+                transparent: true,
+                opacity: 0.94,
+                blending: THREE.AdditiveBlending
+            }));
+            topperGlowSprite.scale.set(5.2, 5.2, 1);
+            topperGlowSprite.position.copy(topperMesh.position);
+            treeGroup.add(topperGlowSprite);
+        }
+
+        /**
+         * Shimmering Pink & Champagne Ornaments
+         */
+        function buildOrnaments() {
+            ornamentGroup = new THREE.Group();
+            const count = 28;
+            const sphereGeo = new THREE.SphereGeometry(0.24, 16, 16);
+
+            for (let i = 0; i < count; i++) {
+                const t = 0.1 + (i / count) * 0.78;
+                const y = (t - 0.5) * CONFIG.treeHeight;
+                const r = (1 - t) * CONFIG.treeRadius * 0.94;
+                const angle = i * 2.39996;
+
+                const treePos = new THREE.Vector3(Math.cos(angle) * r, y, Math.sin(angle) * r);
+                const nebulaPos = generateNebulaPosition(i * 17, count).multiplyScalar(0.95);
+
+                const hexColor = CONFIG.ornamentColors[i % CONFIG.ornamentColors.length];
+                const mat = new THREE.MeshStandardMaterial({
+                    color: hexColor,
+                    emissive: hexColor,
+                    emissiveIntensity: 0.85,
+                    roughness: 0.15,
+                    metalness: 0.65
+                });
+
+                const bauble = new THREE.Mesh(sphereGeo, mat);
+                bauble.position.copy(treePos);
+                bauble.userData = { treePos, nebulaPos, phase: i * 0.5 };
+
+                const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+                    map: glowTexture,
+                    color: hexColor,
+                    transparent: true,
+                    opacity: 0.72,
+                    blending: THREE.AdditiveBlending
+                }));
+                halo.scale.set(1.4, 1.4, 1);
+                bauble.add(halo);
+
+                ornamentGroup.add(bauble);
+            }
+
+            treeGroup.add(ornamentGroup);
+        }
+
+        /**
+         * Subtle Glowing Base Rings
+         */
+        function buildBaseRings() {
+            floorRings = new THREE.Group();
+            const baseY = -CONFIG.treeHeight / 2 - 0.3;
+
+            [5.8, 7.2, 8.6].forEach((radius, idx) => {
+                const segments = 120;
+                const pts = [];
+                for (let i = 0; i <= segments; i++) {
+                    const theta = (i / segments) * Math.PI * 2;
+                    pts.push(new THREE.Vector3(Math.cos(theta) * radius, baseY, Math.sin(theta) * radius));
+                }
+                const geo = new THREE.BufferGeometry().setFromPoints(pts);
+                const mat = new THREE.LineBasicMaterial({
+                    color: 0xffb3d1,
+                    transparent: true,
+                    opacity: 0.25 - idx * 0.06,
+                    blending: THREE.AdditiveBlending
+                });
+                floorRings.add(new THREE.Line(geo, mat));
+            });
+
+            treeGroup.add(floorRings);
+        }
+
+        /**
+         * Crisp Falling White Snowfall against Pure Black Backdrop
+         */
+        function buildSnowfall() {
+            const count = CONFIG.snowCount;
+            const geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(count * 3);
+            const velocities = new Float32Array(count);
+            const driftOffsets = new Float32Array(count);
+
+            for (let i = 0; i < count; i++) {
+                positions[i * 3] = (Math.random() - 0.5) * 58;
+                positions[i * 3 + 1] = (Math.random() - 0.5) * 42;
+                positions[i * 3 + 2] = (Math.random() - 0.5) * 58;
+                velocities[i] = 0.025 + Math.random() * 0.055;
+                driftOffsets[i] = Math.random() * Math.PI * 2;
+            }
+
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.userData = { velocities, driftOffsets };
+
+            const material = new THREE.PointsMaterial({
+                size: 0.38,
+                map: snowflakeTexture,
+                color: CONFIG.snowColor,
+                transparent: true,
+                opacity: 0.92,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            });
+
+            snowPoints = new THREE.Points(geometry, material);
+            scene.add(snowPoints);
+        }
+
+        /**
+         * Pink & Champagne-Gold Firework Sparkle Burst (Victory Sign Gesture)
+         */
+        function spawnSparkleBurst() {
+            const count = 180;
+            const geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(count * 3);
+            const velocities = [];
+            const colors = new Float32Array(count * 3);
+            const palette = [0xff85b3, 0xffd699, 0xfff0f6, 0xe6397a].map(h => new THREE.Color(h));
+
+            const origin = new THREE.Vector3(
+                (Math.random() - 0.5) * 6,
+                1.5 + Math.random() * 4,
+                (Math.random() - 0.5) * 6
+            );
+
+            for (let i = 0; i < count; i++) {
+                positions[i * 3] = origin.x;
+                positions[i * 3 + 1] = origin.y;
+                positions[i * 3 + 2] = origin.z;
+
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos(2 * Math.random() - 1);
+                const speed = 0.08 + Math.random() * 0.24;
+                velocities.push(new THREE.Vector3(
+                    Math.sin(phi) * Math.cos(theta) * speed,
+                    Math.cos(phi) * speed,
+                    Math.sin(phi) * Math.sin(theta) * speed
+                ));
+
+                const c = palette[i % palette.length];
+                colors[i * 3] = c.r;
+                colors[i * 3 + 1] = c.g;
+                colors[i * 3 + 2] = c.b;
+            }
+
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+            const material = new THREE.PointsMaterial({
+                size: 0.4,
+                map: glowTexture,
+                vertexColors: true,
+                transparent: true,
+                opacity: 1,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            });
+
+            const points = new THREE.Points(geometry, material);
+            treeGroup.add(points);
+            bursts.push({ points, velocities, life: 1.0 });
+        }
+
+        /**
+         * Interrupt automated intro and hand control directly to the user
+         */
+        function interruptAutoShowcase() {
+            if (autoIntroActive) {
+                autoIntroActive = false;
+                userInteracted = true;
+                targetMorph = currentMorph > 0.5 ? 1 : 0;
+            }
+        }
+
+        /**
+         * Sync bottom toggle pill indicator with current morph state
+         */
+        function updateStatePillUI(isNebula) {
+            const stateFlag = isNebula ? 1 : 0;
+            if (lastUiMorphState === stateFlag) return;
+            lastUiMorphState = stateFlag;
+
+            const label = document.getElementById('state-label');
+            const dot = document.getElementById('state-dot');
+            if (isNebula) {
+                label.textContent = 'Chaos Nebula';
+                dot.className = 'w-2 h-2 rounded-full bg-amber-200 shadow-[0_0_8px_#ffd699]';
+            } else {
+                label.textContent = 'Tree';
+                dot.className = 'w-2 h-2 rounded-full bg-pink-300 shadow-[0_0_8px_#ff85b3]';
+            }
+        }
+
+        /**
+         * Set Target State (0 = Tree, 1 = Chaos Nebula)
+         */
+        function setMorphState(val, manual = true) {
+            if (manual) {
+                autoIntroActive = false;
+                userInteracted = true;
+            }
+            targetMorph = val;
+            updateStatePillUI(val > 0.5);
+        }
+
+        /**
+         * Mouse & Touch Orbit, Pinch Zoom, and Tap-to-Morph Controls
+         */
+        function setupInteractions() {
+            const canvas = renderer.domElement;
+            const toggleBtn = document.getElementById('toggle-state-btn');
+
+            toggleBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const currentlyNebula = autoIntroActive ? currentMorph > 0.5 : targetMorph > 0.5;
+                setMorphState(currentlyNebula ? 0 : 1, true);
+            });
+
+            canvas.addEventListener('pointerdown', (e) => {
+                isDragging = true;
+                pointerDownPos = { x: e.clientX, y: e.clientY };
+                previousPointer = { x: e.clientX, y: e.clientY };
+            });
+
+            window.addEventListener('pointermove', (e) => {
+                if (!isDragging) return;
+                const deltaX = e.clientX - previousPointer.x;
+                const deltaY = e.clientY - previousPointer.y;
+
+                if (Math.abs(deltaX) > 2 || Math.abs(deltaY) > 2) {
+                    interruptAutoShowcase();
+                }
+
+                targetRotationY += deltaX * 0.008;
+                targetRotationX = Math.max(-0.38, Math.min(0.48, targetRotationX + deltaY * 0.005));
+                previousPointer = { x: e.clientX, y: e.clientY };
+            });
+
+            window.addEventListener('pointerup', (e) => {
+                if (isDragging) {
+                    const moveDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+                    if (moveDist < 6) {
+                        const currentlyNebula = autoIntroActive ? currentMorph > 0.5 : targetMorph > 0.5;
+                        setMorphState(currentlyNebula ? 0 : 1, true);
+                    }
+                }
+                isDragging = false;
+            });
+
+            canvas.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                targetZoom = Math.max(12, Math.min(44, targetZoom + e.deltaY * 0.015));
+            }, { passive: false });
+
+            canvas.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 2) {
+                    initialPinchDistance = Math.hypot(
+                        e.touches[0].clientX - e.touches[1].clientX,
+                        e.touches[0].clientY - e.touches[1].clientY
+                    );
+                }
+            }, { passive: true });
+
+            canvas.addEventListener('touchmove', (e) => {
+                if (e.touches.length === 2 && initialPinchDistance !== null) {
+                    const currentDist = Math.hypot(
+                        e.touches[0].clientX - e.touches[1].clientX,
+                        e.touches[0].clientY - e.touches[1].clientY
+                    );
+                    targetZoom = Math.max(12, Math.min(44, targetZoom + (initialPinchDistance - currentDist) * 0.05));
+                    initialPinchDistance = currentDist;
+                }
+            }, { passive: true });
+
+            canvas.addEventListener('touchend', () => {
+                initialPinchDistance = null;
+            });
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        /**
+         * MediaPipe Hands Real-Time Gesture Recognition
+         */
+        async function setupGestureCamera() {
+            const camBtn = document.getElementById('camera-btn');
+            const camBtnText = document.getElementById('camera-btn-text');
+            const pipContainer = document.getElementById('pip-container');
+            const badge = document.getElementById('gesture-badge');
+            videoElement = document.getElementById('webcam-video');
+            gestureCanvas = document.getElementById('gesture-canvas');
+            gestureCtx = gestureCanvas.getContext('2d');
+
+            camBtn.addEventListener('click', async (e) => {
+                e.stopPropagation();
+
+                if (cameraActive) {
+                    cameraActive = false;
+                    if (videoElement.srcObject) {
+                        videoElement.srcObject.getTracks().forEach(track => track.stop());
+                        videoElement.srcObject = null;
+                    }
+                    pipContainer.classList.add('hidden');
+                    camBtnText.textContent = 'Enable Gesture Camera';
+                    return;
+                }
+
+                try {
+                    camBtnText.textContent = 'Starting Camera...';
+                    const stream = await navigator.mediaDevices.getUserMedia({
+                        video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 } },
+                        audio: false
+                    });
+                    videoElement.srcObject = stream;
+                    await videoElement.play();
+
+                    gestureCanvas.width = videoElement.videoWidth || 320;
+                    gestureCanvas.height = videoElement.videoHeight || 240;
+
+                    if (!handsDetector) {
+                        handsDetector = new Hands({
+                            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+                        });
+                        handsDetector.setOptions({
+                            maxNumHands: 1,
+                            modelComplexity: 1,
+                            minDetectionConfidence: 0.65,
+                            minTrackingConfidence: 0.6
+                        });
+                        handsDetector.onResults(onHandResults);
+                    }
+
+                    cameraActive = true;
+                    pipContainer.classList.remove('hidden');
+                    camBtnText.textContent = 'Stop Camera';
+                    badge.textContent = 'Show hand...';
+
+                    processVideoFrame();
+                } catch (err) {
+                    camBtnText.textContent = 'Camera Blocked';
+                    setTimeout(() => {
+                        camBtnText.textContent = 'Enable Gesture Camera';
+                    }, 2500);
+                }
+            });
+        }
+
+        async function processVideoFrame() {
+            if (!cameraActive) return;
+            if (videoElement.readyState >= 2 && handsDetector) {
+                await handsDetector.send({ image: videoElement });
+            }
+            requestAnimationFrame(processVideoFrame);
+        }
+
+        /**
+         * Interpret Hand Landmarks & Draw Rose-Gold Skeleton Overlay
+         */
+        function onHandResults(results) {
+            if (!cameraActive || !gestureCtx) return;
+            const badge = document.getElementById('gesture-badge');
+
+            gestureCtx.save();
+            gestureCtx.clearRect(0, 0, gestureCanvas.width, gestureCanvas.height);
+            gestureCtx.drawImage(results.image, 0, 0, gestureCanvas.width, gestureCanvas.height);
+
+            if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+                const lm = results.multiHandLandmarks[0];
+
+                // Interrupt automated showcase immediately upon active hand gesture detection
+                interruptAutoShowcase();
+
+                if (typeof drawConnectors === 'function' && typeof HAND_CONNECTIONS !== 'undefined') {
+                    drawConnectors(gestureCtx, lm, HAND_CONNECTIONS, { color: '#ff85b3', lineWidth: 2 });
+                    drawLandmarks(gestureCtx, lm, { color: '#ffd699', lineWidth: 1, radius: 2.5 });
+                }
+
+                // Hand center mapped to smooth 3D camera orbit & tilt
+                const palmCenter = lm[9];
+                targetRotationY += (0.5 - palmCenter.x) * 0.055;
+                targetRotationX = Math.max(-0.35, Math.min(0.45, (palmCenter.y - 0.45) * 0.75));
+
+                // Count extended fingers (index, middle, ring, pinky)
+                const indexUp = lm[8].y < lm[6].y;
+                const middleUp = lm[12].y < lm[10].y;
+                const ringUp = lm[16].y < lm[14].y;
+                const pinkyUp = lm[20].y < lm[18].y;
+                const extendedCount = [indexUp, middleUp, ringUp, pinkyUp].filter(Boolean).length;
+
+                if (indexUp && middleUp && !ringUp && !pinkyUp) {
+                    badge.textContent = '✌️ Victory · Sparkle Burst';
+                    const now = performance.now();
+                    if (now - lastVictoryTime > 850) {
+                        lastVictoryTime = now;
+                        spawnSparkleBurst();
+                    }
+                } else if (extendedCount >= 4) {
+                    badge.textContent = '🖐️ Open Palm · Chaos Nebula';
+                    setMorphState(1, true);
+                } else if (extendedCount === 0) {
+                    badge.textContent = '✊ Closed Fist · Form Tree';
+                    setMorphState(0, true);
+                } else {
+                    badge.textContent = '👋 Orbit & Tilt';
+                }
+            } else {
+                badge.textContent = 'Show hand...';
+            }
+
+            gestureCtx.restore();
+        }
+
+        /**
+         * Interpolate Particle Buffers Between Formed Tree (0.0) & Chaos Nebula (1.0)
+         */
+        function updateParticleMorph(pointsObj, morphFactor, elapsed, swirlSpeed) {
+            const posAttr = pointsObj.geometry.attributes.position;
+            const { treeTargets, nebulaTargets } = pointsObj.geometry.userData;
+            const count = posAttr.count;
+
+            for (let i = 0; i < count; i++) {
+                const idx = i * 3;
+                const tx = treeTargets[idx];
+                const ty = treeTargets[idx + 1];
+                const tz = treeTargets[idx + 2];
+
+                const nx = nebulaTargets[idx];
+                const ny = nebulaTargets[idx + 1] + Math.sin(elapsed * 1.4 + i * 0.02) * 0.35 * morphFactor;
+                const nz = nebulaTargets[idx + 2];
+
+                const x = tx + (nx - tx) * morphFactor;
+                const y = ty + (ny - ty) * morphFactor;
+                const z = tz + (nz - tz) * morphFactor;
+
+                // Graceful vortex swirl during transition
+                const midTransition = Math.sin(morphFactor * Math.PI);
+                const twist = midTransition * 0.72 * swirlSpeed;
+                const cosT = Math.cos(twist);
+                const sinT = Math.sin(twist);
+
+                posAttr.setXYZ(i, x * cosT - z * sinT, y, x * sinT + z * cosT);
+            }
+            posAttr.needsUpdate = true;
+        }
+
+        /**
+         * Main 60fps Animation Loop
+         */
+        function animate() {
+            requestAnimationFrame(animate);
+            const elapsed = clock.getElapsedTime();
+
+            // Automated Opening Showcase Timeline:
+            // 0.0s - 1.5s : Rotate smoothly as a formed tree (morph = 0)
+            // 1.5s - 3.5s : Expand smoothly from Tree to Chaos Nebula over 2.0 seconds
+            // 3.5s - 4.5s : Hold in the Chaos Nebula state for 1.0 second
+            // 4.5s - 6.5s : Reform smoothly from Chaos Nebula back into the Tree over 2.0 seconds
+            // 6.5s+       : Complete showcase and remain in Formed Tree state with gentle idle rotation
+            if (autoIntroActive && !userInteracted) {
+                if (elapsed < 1.5) {
+                    currentMorph = 0;
+                    targetMorph = 0;
+                    targetRotationY += 0.015;
+                } else if (elapsed < 3.5) {
+                    const p = (elapsed - 1.5) / 2.0;
+                    currentMorph = easeInOutCubic(p);
+                    targetMorph = currentMorph;
+                    targetRotationY += 0.011;
+                } else if (elapsed < 4.5) {
+                    currentMorph = 1.0;
+                    targetMorph = 1.0;
+                    targetRotationY += 0.007;
+                } else if (elapsed < 6.5) {
+                    const p = (elapsed - 4.5) / 2.0;
+                    currentMorph = 1.0 - easeInOutCubic(p);
+                    targetMorph = currentMorph;
+                    targetRotationY += 0.011;
+                } else {
+                    currentMorph = 0;
+                    targetMorph = 0;
+                    autoIntroActive = false;
+                }
+                updateStatePillUI(currentMorph > 0.5);
+            } else {
+                if (!isDragging && !cameraActive) {
+                    targetRotationY += 0.0045;
+                }
+                currentMorph += (targetMorph - currentMorph) * 0.035;
+            }
+
+            // Smooth damping for rotation & zoom
+            currentRotationY += (targetRotationY - currentRotationY) * 0.08;
+            currentRotationX += (targetRotationX - currentRotationX) * 0.08;
+            currentZoom += (targetZoom - currentZoom) * 0.08;
+
+            treeGroup.rotation.y = currentRotationY;
+            treeGroup.rotation.x = currentRotationX;
+            camera.position.z = currentZoom;
+
+            // Update Tree & Ribbon particle buffers
+            if (treePoints) {
+                updateParticleMorph(treePoints, currentMorph, elapsed, 1.0);
+                treePoints.material.opacity = 0.88 + Math.sin(elapsed * 2.5) * 0.08;
+            }
+            if (ribbonPoints) {
+                updateParticleMorph(ribbonPoints, currentMorph, elapsed, -1.2);
+            }
+
+            // Update Ornaments between Tree and Nebula positions
+            if (ornamentGroup) {
+                ornamentGroup.children.forEach((bauble) => {
+                    const { treePos, nebulaPos, phase } = bauble.userData;
+                    bauble.position.lerpVectors(treePos, nebulaPos, currentMorph);
+                    bauble.position.y += Math.sin(elapsed * 2 + phase) * 0.07;
+                });
+            }
+
+            // Star topper rotation & breathing glow
+            if (topperMesh && topperGlowSprite) {
+                topperMesh.rotation.y = elapsed * 1.3;
+                const topperScale = Math.max(0.01, 1 - currentMorph * 0.65);
+                topperMesh.scale.setScalar(topperScale);
+                const pulse = (5.0 + Math.sin(elapsed * 3.5) * 0.65) * (1 - currentMorph * 0.45);
+                topperGlowSprite.scale.set(pulse, pulse, 1);
+            }
+
+            // Base rings counter-rotation & subtle fade in nebula
+            if (floorRings) {
+                floorRings.rotation.y = -elapsed * 0.25;
+                floorRings.children.forEach((line, idx) => {
+                    line.material.opacity = (0.25 - idx * 0.06) * (1 - currentMorph * 0.85);
+                });
+            }
+
+            // Update active firework sparkle bursts
+            for (let b = bursts.length - 1; b >= 0; b--) {
+                const burst = bursts[b];
+                burst.life -= 0.018;
+                if (burst.life <= 0) {
+                    treeGroup.remove(burst.points);
+                    burst.points.geometry.dispose();
+                    burst.points.material.dispose();
+                    bursts.splice(b, 1);
+                    continue;
+                }
+                const posAttr = burst.points.geometry.attributes.position;
+                for (let i = 0; i < burst.velocities.length; i++) {
+                    const v = burst.velocities[i];
+                    v.y -= 0.0025;
+                    posAttr.setXYZ(
+                        i,
+                        posAttr.getX(i) + v.x,
+                        posAttr.getY(i) + v.y,
+                        posAttr.getZ(i) + v.z
+                    );
+                }
+                posAttr.needsUpdate = true;
+                burst.points.material.opacity = burst.life;
+            }
+
+            // Crisp white falling snow update
+            if (snowPoints) {
+                const posAttr = snowPoints.geometry.attributes.position;
+                const { velocities, driftOffsets } = snowPoints.geometry.userData;
+                for (let i = 0; i < CONFIG.snowCount; i++) {
+                    let y = posAttr.getY(i) - velocities[i];
+                    let x = posAttr.getX(i) + Math.sin(elapsed * 0.8 + driftOffsets[i]) * 0.012;
+                    if (y < -21) {
+                        y = 21;
+                        x = (Math.random() - 0.5) * 58;
+                    }
+                    posAttr.setY(i, y);
+                    posAttr.setX(i, x);
+                }
+                posAttr.needsUpdate = true;
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        window.onload = function () {
+            initScene();
+            setupInteractions();
+            setupGestureCamera();
+            animate();
+        };
+    </script>
+</body>
+</html>
