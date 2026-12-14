@@ -755,12 +755,12 @@
                         videoElement.srcObject = null;
                     }
                     pipContainer.classList.add('hidden');
-                    camBtnText.textContent = 'Enable Gesture Camera';
+                    camBtnText.textContent = '开启手势';
                     return;
                 }
 
                 try {
-                    camBtnText.textContent = 'Starting Camera...';
+                    camBtnText.textContent = '开启手势中...';
                     const stream = await navigator.mediaDevices.getUserMedia({
                         video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 } },
                         audio: false
@@ -786,14 +786,14 @@
 
                     cameraActive = true;
                     pipContainer.classList.remove('hidden');
-                    camBtnText.textContent = 'Stop Camera';
+                    camBtnText.textContent = '关闭手势';
                     badge.textContent = 'Show hand...';
 
                     processVideoFrame();
                 } catch (err) {
                     camBtnText.textContent = 'Camera Blocked';
                     setTimeout(() => {
-                        camBtnText.textContent = 'Enable Gesture Camera';
+                        camBtnText.textContent = '开启手势';
                     }, 2500);
                 }
             });
